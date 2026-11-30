@@ -128,8 +128,45 @@ const char *moveError(const char board[8][8], bool white,
     return nullptr;
 }
 
+bool hasLegalMove(const char board[8][8], bool white) {
+    for (int r1 = 0; r1 < 8; ++r1) {
+        for (int c1 = 0; c1 < 8; ++c1) {
+            char piece = board[r1][c1];
 
+            if (piece == '.' || isWhite(piece) != white) {
+                continue;
+            }
 
+            for (int r2 = 0; r2 < 8; ++r2) {
+                for (int c2 = 0; c2 < 8; ++c2) {
+                    if (moveError(board, white, r1, c1, r2, c2) == nullptr) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool savePosition(const char board[8][8], bool whiteToMove) {
+    FILE *file = std::fopen("position.txt", "w");
+    if (file == nullptr) {
+        return false;
+    }
+
+    for (int row = 0; row < 8; ++row) {
+        std::fprintf(file, "%d  ", 8 - row);
+        for (int col = 0; col < 8; ++col) {
+            std::fprintf(file, "%c ", board[row][col]);
+        }
+        std::fprintf(file, "\n");
+    }
+    std::fprintf(file, "\n   a b c d e f g h\n");
+    std::fprintf(file, "\nTurn: %s\n", whiteToMove ? "White" : "Black");
+    bool writeOk = std::ferror(file) == 0;
+    return std::fclose(file) == 0 && writeOk;
+}
 
 
 int main() {
@@ -145,15 +182,28 @@ int main() {
     };
     bool whiteToMove = true;
 
-    std::puts("Доска: position.txt. Введи ход, например e2 e4.");
+
+
+
+    if (!savePosition(board, whiteToMove)) {
+        std::fprintf(stderr, "Error: could not write position.txt.\n");
+        return 1;
+    }
+
+    std::puts("Board: position.txt. Enter a move like e2 e4, or quit.");
     char line[128];
     while (true) {
 
-        if (whiteToMove) {
-            std::printf("White > ");
-        } else {
-            std::printf("Black > ");
-        }
+    if (whiteToMove) {
+        std::printf("White > ");
+    } else {
+        std::printf("Black > ");
+    }
+
+    if (std::fgets(line, sizeof line, stdin) == nullptr) {
+    break;
+    }
+
 
     char from[128], to[128], extra;
     int fields = std::sscanf(line, "%127s %127s %c", from, to, &extra);
@@ -185,8 +235,32 @@ int main() {
     board[r1][c1] = '.';
     whiteToMove = !whiteToMove;
 
+    if (!savePosition(board, whiteToMove)) {
+        std::fprintf(stderr, "Error: could not write position.txt.\n");
+        return 1;
+    }
+    std::puts("Move accepted. position.txt updated.");
+    bool check = inCheck(board, whiteToMove);
+
+    if (!hasLegalMove(board, whiteToMove)) {
+        if (check) {
+            std::puts(whiteToMove ? "Checkmate! Black wins."
+                                : "Checkmate! White wins.");
+        } else {
+            std::puts("Stalemate! Draw.");
+        }
+
+        std::puts("Press Enter to close the window.");
+        std::fflush(stdout);
+        std::getchar();
+        break;
 
     }
-}
-    
+    if (check) {
+        std::puts("Check!");
+    }
+    }  
+
+    return 0;
+}  
 
