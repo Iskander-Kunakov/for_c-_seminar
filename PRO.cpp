@@ -1,5 +1,24 @@
-#include <iostream>
-#include <string>
+#include <cstdio>
+#include <cstdlib>
+#include <cctype>
+#include <cstring>
+
+
+bool isWhite(char piece) {
+    return std::isupper(piece) != 0;
+}
+
+
+bool validSquare(const char square[]) {
+    return std::strlen(square) == 2 &&
+           square[0] >= 'a' && square[0] <= 'h' &&
+           square[1] >= '1' && square[1] <= '8';
+}
+
+
+
+
+
 
 int main() {
     char board[8][8] = {
@@ -14,12 +33,7 @@ int main() {
     };
     bool whiteToMove = true;
 
-    if (!savePosition(board, whiteToMove)) {
-        std::fprintf(stderr, "Error: could not write position.txt.\n");
-        return 1;
-    }
-    std::puts("Board: position.txt. Enter a move like e2 e4, or quit.");
-
+    std::puts("Доска: position.txt. Введи ход, например e2 e4.");
     char line[128];
     while (true) {
 
@@ -28,47 +42,27 @@ int main() {
         } else {
             std::printf("Black > ");
         }
-        
 
-        char from[128], to[128], extra;
-        int fields = std::sscanf(line, "%127s %127s %c", from, to, &extra);
-        if (fields == 1 && std::strcmp(from, "quit") == 0) {
-            break;
-        }
-        if (fields != 2 || !validSquare(from) || !validSquare(to)) {
-            std::puts("Error: enter two squares, for example e2 e4.");
-            continue;
-        }
+    char from[128], to[128], extra;
+    int fields = std::sscanf(line, "%127s %127s %c", from, to, &extra);
+    if (fields == 1 && std::strcmp(from, "quit") == 0) {
+        break;
+    }
+    if (fields != 2 || !validSquare(from) || !validSquare(to)) {
+        std::puts("Error: enter two squares, for example e2 e4.");
+        continue;
+    }
 
-        
-        int r1 = 8 - (from[1] - '0');
-        int c1 = from[0] - 'a';
-        int r2 = 8 - (to[1] - '0');
-        int c2 = to[0] - 'a';
+    
+    int r1 = 8 - (from[1] - '0');
+    int c1 = from[0] - 'a';
+    int r2 = 8 - (to[1] - '0');
+    int c2 = to[0] - 'a';
 
-        
-        const char *error = moveError(board, whiteToMove, r1, c1, r2, c2);
-        if (error != nullptr) {
-            std::printf("Error: %s\n", error);
-            continue;
-        }
 
-        char piece = board[r1][c1];
-        if ((piece == 'P' && r2 == 0) || (piece == 'p' && r2 == 7)) {
-            piece = whiteToMove ? 'Q' : 'q';
-        }
-        board[r2][c2] = piece;
-        board[r1][c1] = '.';
-        whiteToMove = !whiteToMove;
 
-        if (!savePosition(board, whiteToMove)) {
-            std::fprintf(stderr, "Error: could not write position.txt.\n");
-            return 1;
-        }
-        std::puts("Move accepted. position.txt updated.");
-        if (inCheck(board, whiteToMove)) {
-            std::puts("Check!");
-        }
+
     }
 }
+    
 
