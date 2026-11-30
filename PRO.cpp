@@ -24,7 +24,7 @@ bool pathClear(const char board[8][8], int r1, int c1, int r2, int c2) {
     return true;
 }
 
-bool followsPieceRule(const char board[][SIZE], int r1, int c1, int r2, int c2) {
+bool followsPieceRule(const char board[8][8], int r1, int c1, int r2, int c2) {
     char piece = board[r1][c1];
     char target = board[r2][c2];
     int dr = r2 - r1;
@@ -66,7 +66,30 @@ bool followsPieceRule(const char board[][SIZE], int r1, int c1, int r2, int c2) 
     }
 }
 
+bool inCheck(const char board[8][8], bool white) {
+    int kingRow = 0;
+    int kingCol = 0;
+    char king = white ? 'K' : 'k';
+    for (int row = 0; row < 8; ++row) {
+        for (int col = 0; col < 8; ++col) {
+            if (board[row][col] == king) {
+                kingRow = row;
+                kingCol = col;
+            }
+        }
+    }
 
+    for (int row = 0; row < 8; ++row) {
+        for (int col = 0; col < 8; ++col) {
+            char piece = board[row][col];
+            if (piece != '.' && isWhite(piece) != white &&
+                followsPieceRule(board, row, col, kingRow, kingCol)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 bool validSquare(const char square[]) {
     return std::strlen(square) == 2 &&
@@ -74,6 +97,36 @@ bool validSquare(const char square[]) {
            square[1] >= '1' && square[1] <= '8';
 }
 
+const char *moveError(const char board[8][8], bool white,
+                      int r1, int c1, int r2, int c2) {
+    char piece = board[r1][c1];
+    char target = board[r2][c2];
+    if (piece == '.') {
+        return "The starting square is empty.";
+    }
+    if (isWhite(piece) != white) {
+        return "Choose a piece of your own color.";
+    }
+    if (target != '.' && isWhite(target) == white) {
+        return "Your own piece occupies the destination.";
+    }
+    if (std::tolower(target) == 'k') {
+        return "A king cannot be captured.";
+    }
+    if (!followsPieceRule(board, r1, c1, r2, c2)) {
+        return "This piece cannot move there.";
+    }
+
+    
+    char next[8][8];
+    std::memcpy(next, board, sizeof next);
+    next[r2][c2] = piece;
+    next[r1][c1] = '.';
+    if (inCheck(next, white)) {
+        return "Your king would be in check.";
+    }
+    return nullptr;
+}
 
 
 
@@ -118,7 +171,19 @@ int main() {
     int r2 = 8 - (to[1] - '0');
     int c2 = to[0] - 'a';
 
+    const char *error = moveError(board, whiteToMove, r1, c1, r2, c2);
+    if (error != nullptr) {
+        std::printf("Error: %s\n", error);
+        continue;
+    }
 
+    char piece = board[r1][c1];
+    if ((piece == 'P' && r2 == 0) || (piece == 'p' && r2 == 7)) {
+        piece = whiteToMove ? 'Q' : 'q';
+    }
+    board[r2][c2] = piece;
+    board[r1][c1] = '.';
+    whiteToMove = !whiteToMove;
 
 
     }
