@@ -8,6 +8,65 @@ bool isWhite(char piece) {
     return std::isupper(piece) != 0;
 }
 
+bool pathClear(const char board[8][8], int r1, int c1, int r2, int c2) {
+    int rowStep = (r2 > r1) - (r2 < r1);
+    int colStep = (c2 > c1) - (c2 < c1);
+
+    int row = r1 + rowStep;
+    int col = c1 + colStep;
+    while (row != r2 || col != c2) {
+        if (board[row][col] != '.') {
+            return false;
+        }
+        row += rowStep;
+        col += colStep;
+    }
+    return true;
+}
+
+bool followsPieceRule(const char board[][SIZE], int r1, int c1, int r2, int c2) {
+    char piece = board[r1][c1];
+    char target = board[r2][c2];
+    int dr = r2 - r1;
+    int dc = c2 - c1;
+    int rows = std::abs(dr);
+    int cols = std::abs(dc);
+
+    if (rows == 0 && cols == 0) {
+        return false;
+    }
+
+    switch (std::tolower(piece)) {
+        case 'p': {
+            int direction = isWhite(piece) ? -1 : 1;
+            int startRow = isWhite(piece) ? 6 : 1;
+            if (cols == 1) {
+                return dr == direction && target != '.';
+            }
+            if (dc != 0 || target != '.') {
+                return false;
+            }
+            return dr == direction ||
+                   (r1 == startRow && dr == 2 * direction &&
+                    board[r1 + direction][c1] == '.');
+        }
+        case 'n':
+            return (rows == 2 && cols == 1) || (rows == 1 && cols == 2);
+        case 'b':
+            return rows == cols && pathClear(board, r1, c1, r2, c2);
+        case 'r':
+            return (rows == 0 || cols == 0) && pathClear(board, r1, c1, r2, c2);
+        case 'q':
+            return (rows == cols || rows == 0 || cols == 0) &&
+                   pathClear(board, r1, c1, r2, c2);
+        case 'k':
+            return rows <= 1 && cols <= 1;
+        default:
+            return false;
+    }
+}
+
+
 
 bool validSquare(const char square[]) {
     return std::strlen(square) == 2 &&
